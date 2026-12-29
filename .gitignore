@@ -1,0 +1,24 @@
+.gradle/
+.kotlin/
+.idea/
+*.iml
+build/
+__pycache__/
+*.class
+node_modules/
+local.properties
+
+# REPOSITORIO PÚBLICO: la firma, las claves, los paquetes armados y lo personal no se publican
+keystore/
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+.env*
+firma*.zip
+*.apk
+*.aab
+entrega/
+CLAUDE.local.md
+.claude/settings.local.json
