@@ -354,13 +354,17 @@ class GameModel(app: Application) : AndroidViewModel(app) {
     fun undoMoves() { if (!humanTurn) return; repeat(WorldMap.size) { for ((m, n) in moves.toList()) unmove(m.first, m.second, n) }; from = -1; to = -1 }
     fun endTurn() { first = null; if (g?.phase == Phase.ATTACK) human(Action.EndAttack); moves.clear(); human(Action.EndTurn) }
 
+    private var asking: Job? = null
+    fun hideHint() { asking?.cancel(); hint = null; note = null }
+    /** El botón del consejo: lo pide y, si ya está a la vista o en camino, lo saca. */
+    fun toggleHint() { if (hint != null) hideHint() else askHint() }
     /** Consejo del bot más fuerte para el humano: usa solo lo que el jugador puede ver. */
-    fun askHint() {
-        val game = g ?: return; if (!humanTurn || hint == "…") return
-        hint = "…"; note = null
-        viewModelScope.launch {
+    private fun askHint() {
+        val game = g ?: return; if (!humanTurn) return
+        hint = "…"; note = null; asking?.cancel()
+        asking = viewModelScope.launch {
             val copy = game.copy(Random(1)); val M = WorldMap
-            hint = withContext(Dispatchers.Default) {
+            val text = withContext(Dispatchers.Default) {
                 val bot = nets.make(Kind.MARSHAL, copy.cfg)!!
                 when (val a = bot.act(copy)) {
                     is Action.Exchange -> "Te conviene canjear tarjetas ahora."
@@ -374,6 +378,7 @@ class GameModel(app: Application) : AndroidViewModel(app) {
                     Action.EndTurn -> "Terminaría el turno."
                 }
             }
+            if (hint == "…") hint = text   // si mientras tanto se jugó o se sacó, ya no sirve
         }
     }
 

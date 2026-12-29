@@ -56,10 +56,11 @@ fun GameScreen(vm: GameModel, geo: Geo) {
             // Lo que va encima de la tarjeta también queda a la izquierda y solo se corre si justo ahí está la cámara.
             val above = if (flush && !with(density) { cutFree(cam, 104.dp.toPx(), sh.toPx() - allH - 14.dp.toPx(), sh.toPx() - cardH - 6.dp.toPx()) }) start else Modifier
             Column((if (flush) Modifier.padding(start = 2.dp) else start).align(Alignment.BottomStart).padding(6.dp).widthIn(max = if (bar) 230.dp else room.coerceIn(160f, 200f).dp).onSizeChanged { allH = it.height }, Arrangement.spacedBy(4.dp)) {
+                // El cartel va arriba de los botones: así no los mueve, y el "?" se vuelve a tocar en el mismo lugar para sacarlo.
+                if (vm.humanTurn) (vm.note ?: vm.hint)?.let { n -> T(n, 12, Gold, true, above.skin(Part.PANEL, 10.dp).clickable(onClickLabel = "Ocultar") { vm.hideHint() }.padding(horizontal = 9.dp, vertical = 5.dp)) }
                 // Meta y consejo van abajo, sobre la tarjeta: arriba tapaban Alaska.
                 // El de los nombres va primero y está siempre: así no se corre cuando los otros aparecen o se van.
                 Row(above, horizontalArrangement = Arrangement.spacedBy(5.dp)) { NamesKey(vm); if (!bar) MoreTools(vm, g, ::open) }
-                if (vm.humanTurn) (vm.note ?: vm.hint)?.let { n -> T(n, 12, Gold, true, above.skin(Part.PANEL, 10.dp).padding(horizontal = 9.dp, vertical = 5.dp)) }
                 if (!bar) Column(Modifier.onSizeChanged { cardH = it.height }, Arrangement.spacedBy(4.dp)) {
                 if (!acting) Banner(vm, g) { open(Dlg.LOG) }
                 if (vm.humanTurn && g.phase == Phase.FORTIFY && !acting) Undo(vm, g, Modifier)
@@ -183,7 +184,7 @@ private fun NamesKey(vm: GameModel) = Box(Modifier.size(40.dp).skin(if (vm.names
 private fun MoreTools(vm: GameModel, g: Game, open: (Dlg) -> Unit) {
     vm.tick
     if (vm.viewer >= 0 && g.cfg.objectives) tool("Tu meta", onClick = { open(Dlg.OBJECTIVE) }) { val ink = skin().key.ink; Canvas(Modifier.size(22.dp)) { val st = Stroke(2.dp.toPx()); drawCircle(ink, size.width * .46f, style = st); drawCircle(ink, size.width * .26f, style = st); drawCircle(Gold, size.width * .1f) } }
-    if (vm.humanTurn && vm.pending.isEmpty() && g.phase != Phase.OCCUPY) tool("Pedir consejo", onClick = { vm.askHint() }) { T("?", 18, skin().key.ink, true) }
+    if (vm.humanTurn && vm.pending.isEmpty() && g.phase != Phase.OCCUPY) { val on = vm.hint != null; tool(if (on) "Ocultar el consejo" else "Pedir consejo", on, { vm.toggleHint() }) { T("?", 18, skin().of(if (on) Part.MAIN else Part.KEY).ink, true) } }
 }
 @Composable
 private fun CardIcon(n: Int, c: Color) = Box(contentAlignment = Alignment.Center) {

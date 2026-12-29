@@ -44,6 +44,7 @@ origen a Robolectric.
 - Botones, tarjetas y dados con el material de cada mapa. Dados: plástico, vidrio ámbar, piedra romana, hueso y ébano con marfil.
 - Al elegir un país se apaga todo salvo él y los vecinos que sirven para esa jugada. Se cambia de país tocando otro propio, sin soltar.
 - Las fichas se incorporan por tandas: primero por países, después por cada continente, que es lo único iluminado.
+- El "?" pide un consejo y, tocado otra vez, lo saca; también se saca tocando el cartel.
 - Reagrupar: al elegir el par ya pasa 1, y cada toque más sobre el que recibe pasa otro, igual que el "+". Se puede deshacer. Al canjear se iluminan las tarjetas elegidas.
 - Los nombres de los países no están siempre a la vista: aparecen al tocar un país, o todos juntos con el botón "Aa" (un toque los deja,
   apretado los muestra hasta soltar). Los dados se ven grandes sobre el tablero y son opcionales.
@@ -62,7 +63,8 @@ origen a Robolectric.
    proyecto: hay que pedírsela, nunca crear otra, porque Android no actualiza una app firmada con otra clave.
 3. `./gradlew :app:assembleRelease` y `apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk`. El SHA-256 del
    certificado, que es público, tiene que ser `05f2a45d844beff25aa0a26e6e6801e7e9f84e204844f98c601120dce86ff8db`.
-4. Etiqueta `vX.Y.Z` y *Release* en GitHub con el APK, llamado `TEG-X.Y.Z.apk`.
+4. Etiqueta `vX.Y.Z` y *Release* en GitHub con el APK, llamado `Te-Enojaste-Gordito-vX.Y.Z.apk` (GitHub cambia las comas y los
+   espacios por puntos).
 
 En una máquina sin aceleración, el emulador anda con `-accel off -no-window -gpu swiftshader_indirect` (Android 30, x86_64), pero tarda unos
 10 minutos en arrancar y varios segundos en responder a cada toque.

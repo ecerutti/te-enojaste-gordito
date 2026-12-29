@@ -175,6 +175,19 @@ class SizesTest : Screens() {
         // Conquistó, así que se le muestra la tarjeta nueva y los bots esperan a que la guarde.
         if (g.conquests > 0 || vm.newCard != null) { val p = g.current; assertEquals(1, g.hand[0].size); assertEquals(g.hand[0][0], vm.newCard!!.card); rule.mainClock.advanceTimeBy(600); shot("${n}_tarjeta"); assertEquals(p, g.current); tapText("Continuar"); assertEquals(null, vm.newCard) }; untilHuman(); assertEquals(4, g.round)
     }
+    /** El "?" muestra el consejo y lo saca; uno pedido y sacado antes de llegar no aparece después. */
+    @Test fun consejoSeOculta() {
+        show(); vm.start(setup(6, Kind.RECRUIT), Random(8)); untilHuman(); step(3000); vm.release()
+        fun wait(ok: () -> Boolean) { val end = System.currentTimeMillis() + 30000; while (!ok() && System.currentTimeMillis() < end) { Thread.sleep(20); step(20) }; assertTrue(ok()) }
+        fun key(d: String) = rule.onNodeWithContentDescription(d).performClick().also { step(100) }
+        fun place(d: String) = rule.onNodeWithContentDescription(d).fetchSemanticsNode().boundsInRoot
+        val before = place("Pedir consejo")
+        key("Pedir consejo"); wait { (vm.hint?.length ?: 0) > 3 }; val text = vm.hint!!; rule.onNodeWithText(text).assertIsDisplayed(); shot("37_consejo")
+        assertEquals(before, place("Ocultar el consejo"), "El botón se movió")
+        key("Ocultar el consejo"); assertEquals(null, vm.hint); assertEquals(0, rule.onAllNodesWithText(text).fetchSemanticsNodes().size); shot("37_consejo_oculto")
+        key("Pedir consejo"); wait { vm.hint == text }; rule.onNodeWithText(text).performClick(); step(100); assertEquals(null, vm.hint, "Tocar el cartel también lo saca")
+        vm.toggleHint(); assertEquals("…", vm.hint); vm.toggleHint(); assertEquals(null, vm.hint); repeat(60) { Thread.sleep(50); step(20); assertEquals(null, vm.hint, "Volvió solo") }
+    }
     /** El botón de los nombres, tocado y apretado, y el nombre del país que se toca aunque sea ajeno. */
     @Test fun nombresDeLosPaises() {
         show(); vm.start(setup(6, Kind.RECRUIT), Random(8)); untilHuman(); step(3000); vm.release(); if (vm.names) vm.toggleNames(); val g = vm.g!!
