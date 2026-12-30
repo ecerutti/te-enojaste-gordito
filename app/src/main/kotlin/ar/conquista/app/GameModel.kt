@@ -206,7 +206,7 @@ class GameModel(app: Application) : AndroidViewModel(app) {
     private fun perform(a: Action): Boolean {
         val game = g ?: return false; val p = game.current; val who = seats[p].name; val M = WorldMap; val r0 = game.round
         val def = if (a is Action.Attack) game.owner[a.to] else -1
-        val value = if (a is Action.Exchange) game.exchangeValue(p) else 0
+        val value = if (a is Action.Exchange) game.exchangeValue(p) else 0; val noCard = a is Action.EndTurn && game.earnsCard(p, game.conquests) && game.handFull(p)
         game.apply(a)
         when (a) {
             is Action.Exchange -> { say(p, "$who canjea tarjetas: +$value ejércitos") }
@@ -221,6 +221,7 @@ class GameModel(app: Application) : AndroidViewModel(app) {
             is Action.Fortify -> { fx = Fx(a.from, a.to, p, tick); say(p, "$who mueve ${a.n}: ${M.names[a.from]} → ${M.names[a.to]}") }
             Action.EndTurn -> {
                 game.lastBonus.forEach { say(p, "${M.names[it]} recibe 3 ejércitos por tarjeta") }
+                if (noCard && seats[p].human) say(p, "Ya tenés 5 tarjetas: no recibís otra hasta canjear")
                 if (seats[p].human && game.lastCard >= 0 && game.phase != Phase.OVER) newCard = NewCard(game.lastCard, game.lastCard in game.lastBonus, game.lastBonus.filter { it != game.lastCard })
             }
             else -> {}
@@ -308,7 +309,7 @@ class GameModel(app: Application) : AndroidViewModel(app) {
         val game = g ?: return; if (!humanTurn) return; val p = game.current; val mine = game.owner[t] == p
         roll = null   // al elegir, los dados anteriores dejan ver el tablero
         when (game.phase) {
-            Phase.PLACE -> if (mine && !game.mustExchange && (batchContinent < 0 || WorldMap.continentOf[t] == batchContinent)) from = t
+            Phase.PLACE -> if (mine && (batchContinent < 0 || WorldMap.continentOf[t] == batchContinent)) from = t
             Phase.ATTACK -> when {
                 mine && t !in sources() -> { from = -1; to = -1; note = useless(t); hint = null }
                 mine -> { from = if (from == t) -1 else t; to = -1 }

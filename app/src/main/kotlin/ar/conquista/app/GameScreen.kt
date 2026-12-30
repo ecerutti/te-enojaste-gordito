@@ -57,19 +57,22 @@ fun GameScreen(vm: GameModel, geo: Geo) {
             val above = if (flush && !with(density) { cutFree(cam, 104.dp.toPx(), sh.toPx() - allH - 14.dp.toPx(), sh.toPx() - cardH - 6.dp.toPx()) }) start else Modifier
             Column((if (flush) Modifier.padding(start = 2.dp) else start).align(Alignment.BottomStart).padding(6.dp).widthIn(max = if (bar) 230.dp else room.coerceIn(160f, 200f).dp).onSizeChanged { allH = it.height }, Arrangement.spacedBy(4.dp)) {
                 // El cartel va arriba de los botones: así no los mueve, y el "?" se vuelve a tocar en el mismo lugar para sacarlo.
-                if (vm.humanTurn) (vm.note ?: vm.hint)?.let { n -> T(n, 12, Gold, true, above.skin(Part.PANEL, 10.dp).clickable(onClickLabel = "Ocultar") { vm.hideHint() }.padding(horizontal = 9.dp, vertical = 5.dp)) }
+                @Composable fun sign(t: String, label: String, f: () -> Unit) = T(t, 12, Gold, true, above.skin(Part.PANEL, 10.dp).clickable(onClickLabel = label, onClick = f).padding(horizontal = 9.dp, vertical = 5.dp))
+                val said = vm.note ?: vm.hint
+                if (vm.humanTurn && said != null) sign(said, "Ocultar") { vm.hideHint() }
+                else if (!bar && fullHand(vm, g)) sign("Tenés 5 tarjetas: si no canjeás, no recibís otra.", "Ver las tarjetas") { open(Dlg.CARDS) }
                 // Meta y consejo van abajo, sobre la tarjeta: arriba tapaban Alaska.
                 // El de los nombres va primero y está siempre: así no se corre cuando los otros aparecen o se van.
                 Row(above, horizontalArrangement = Arrangement.spacedBy(5.dp)) { NamesKey(vm); if (!bar) MoreTools(vm, g, ::open) }
                 if (!bar) Column(Modifier.onSizeChanged { cardH = it.height }, Arrangement.spacedBy(4.dp)) {
                 if (!acting) Banner(vm, g) { open(Dlg.LOG) }
                 if (vm.humanTurn && g.phase == Phase.FORTIFY && !acting) Undo(vm, g, Modifier)
-                if (acting) Column(Modifier.fillMaxWidth().heightIn(max = sh * .62f).skin(Part.PANEL, 14.dp).verticalScroll(rememberScrollState()).padding(8.dp), Arrangement.spacedBy(5.dp)) { Controls(vm, g) { open(Dlg.CARDS) } }
+                if (acting) Column(Modifier.fillMaxWidth().heightIn(max = sh * .62f).skin(Part.PANEL, 14.dp).verticalScroll(rememberScrollState()).padding(8.dp), Arrangement.spacedBy(5.dp)) { Controls(vm, g) }
                 }
             }
             if (!bar) EndButton(vm, g, false, end.align(Alignment.BottomEnd).padding(6.dp).width(118.dp).heightIn(min = 50.dp)) { open(Dlg.END_ATTACK) }
         }
-        if (bar) Row(start.then(end).align(Alignment.BottomStart).fillMaxWidth().height(bh).backdrop().padding(horizontal = 6.dp, vertical = 4.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Tools(vm, g, vm.from < 0, ::open); Bar(vm, g, { open(Dlg.CARDS) }, { open(Dlg.LOG) }); EndButton(vm, g, true, Modifier.fillMaxHeight().width(100.dp)) { open(Dlg.END_ATTACK) } }
+        if (bar) Row(start.then(end).align(Alignment.BottomStart).fillMaxWidth().height(bh).backdrop().padding(horizontal = 6.dp, vertical = 4.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Tools(vm, g, vm.from < 0, ::open); Bar(vm, g, { open(Dlg.CARDS) }) { open(Dlg.LOG) }; EndButton(vm, g, true, Modifier.fillMaxHeight().width(100.dp)) { open(Dlg.END_ATTACK) } }
         when (dlg) {
             Dlg.CARDS -> Cards(vm, g) { close() }
             Dlg.OBJECTIVE -> Sheet("Tu meta", { close() }, 460.dp) { T(vm.objectiveText(vm.viewer), 16); if (g.cfg.objectives) { Spacer(Modifier.height(8.dp)); T("Objetivo común: conquistar ${g.cfg.target} países. Tenés ${g.count[vm.viewer]}.", 14, Dim) } }
@@ -92,7 +95,7 @@ fun GameScreen(vm: GameModel, geo: Geo) {
             Dlg.PLAYERS -> Sheet("Orden de juego", { close() }, 420.dp) { Players(vm, g); Spacer(Modifier.height(6.dp)); T(if (g.cfg.rotating) "El orden rota: en cada ronda empieza el siguiente." else "El orden es fijo durante toda la partida.", 12, Dim) }
             Dlg.LOG -> Sheet("Historial", { close() }) { LazyColumn(Modifier.height(230.dp), reverseLayout = true) { items(vm.log.reversed()) { l -> Row(Modifier.padding(vertical = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { if (l.color >= 0) Dot(vm.color(l.color), 9.dp) else Spacer(Modifier.width(9.dp)); T(l.text, 13, if (l.color < 0) Dim else Ink) } } } }
             Dlg.CONTINENTS -> Sheet("Continentes y canjes", { close() }, 560.dp) { Continents(vm, g) }
-            Dlg.END_ATTACK -> Sheet("¿Terminar sin atacar?", { close() }, 400.dp) { T("Todavía no conquistaste ningún país en este turno, así que no vas a recibir tarjeta.", 14, Dim); Spacer(Modifier.height(12.dp)); Btn("Pasar a reagrupar", Modifier.fillMaxWidth(), primary = true) { close(); vm.endAttack() } }
+            Dlg.END_ATTACK -> Sheet("¿Terminar sin atacar?", { close() }, 400.dp) { T("Todavía no conquistaste ningún país en este turno" + (if (g.handFull(g.current)) "." else ", así que no vas a recibir tarjeta."), 14, Dim); Spacer(Modifier.height(12.dp)); Btn("Pasar a reagrupar", Modifier.fillMaxWidth(), primary = true) { close(); vm.endAttack() } }
             Dlg.NONE -> {}
         }
         if (vm.handover && g.phase != Phase.OVER) Box(Modifier.fillMaxSize().backdrop(), Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) { Dot(vm.color(g.current), 40.dp); T("Turno de ${vm.seats[g.current].name}", 26, Ink, true, family = Title); T("Pasale el teléfono antes de seguir.", 15, Dim); Btn("Empezar mi turno", Modifier.width(220.dp), primary = true) { vm.acceptHandover() } } }
@@ -109,13 +112,15 @@ private fun LogPill(vm: GameModel, onClick: () -> Unit) { vm.tick; val g = vm.g 
 }
 
 private fun canSwap(vm: GameModel, g: Game) = vm.humanTurn && g.canExchange(g.current) && vm.pending.isEmpty()
+/** Tiene las 5 tarjetas y todavía está a tiempo de canjear: conviene avisarle, porque así no recibe otra. */
+private fun fullHand(vm: GameModel, g: Game) = canSwap(vm, g) && g.handFull(g.current)
 
 /** Lo que se está jugando: incorporar, atacar, ocupar o reagrupar. */
 @Composable
-private fun Controls(vm: GameModel, g: Game, cards: () -> Unit) {
+private fun Controls(vm: GameModel, g: Game) {
     vm.tick; val M = WorldMap; val c = vm.color(g.current); val a = vm.from; val d = vm.to
     when (g.phase) {
-        Phase.PLACE -> if (g.mustExchange) Btn("Canjear por ${g.exchangeValue(g.current)}", Modifier.fillMaxWidth(), primary = true, compact = true, sub = "Tenés 5 tarjetas: es obligatorio", onClick = cards) else {
+        Phase.PLACE -> {
             val ok = a >= 0 && g.owner[a] == g.current
             T(batchName(vm, g), 13, Gold, true, lines = 2)
             Counter("${vm.poolLeft()}", c, ok && vm.canUnplace(a) > 0, ok && vm.canPlace(a) > 0, { vm.unplace(a, 1) }) { vm.place(a, 1) }
@@ -149,7 +154,7 @@ private fun occupyMax(g: Game) = minOf(3, g.armies[g.occFrom] + g.armies[g.occTo
 /** Cierra la etapa del turno. Al incorporar aparece recién cuando no queda nada por poner. */
 @Composable
 private fun EndButton(vm: GameModel, g: Game, bar: Boolean, m: Modifier, confirmEnd: () -> Unit) { vm.tick; if (vm.humanTurn) when (g.phase) {
-    Phase.PLACE -> if (!g.mustExchange && vm.poolLeft() == 0) { if (vm.lastBatch) Btn("Listo", m, primary = true, compact = true) { vm.confirmPlace() } else Btn("Seguir: " + WorldMap.continents[vm.batches[vm.batch + 1].first], m, primary = true, compact = true) { vm.nextBatch() } }
+    Phase.PLACE -> if (vm.poolLeft() == 0) { if (vm.lastBatch) Btn("Listo", m, primary = true, compact = true) { vm.confirmPlace() } else Btn("Seguir: " + WorldMap.continents[vm.batches[vm.batch + 1].first], m, primary = true, compact = true) { vm.nextBatch() } }
     Phase.ATTACK -> Btn("Terminar ataques", m, compact = true) { if (g.conquests == 0) confirmEnd() else vm.endAttack() }
     // En la barra angosta el mismo botón primero cierra el movimiento y vuelve al mapa.
     Phase.FORTIFY -> if (bar && vm.to >= 0) Btn("Listo", m, primary = true, compact = true) { vm.release() } else Btn("Terminar turno", m, primary = !(vm.to >= 0), compact = true) { vm.endTurn() }
@@ -261,10 +266,14 @@ private fun RowScope.Bar(vm: GameModel, g: Game, cards: () -> Unit, log: () -> U
     vm.tick; val M = WorldMap; val c = vm.color(g.current); val a = vm.from; val d = vm.to; val fit = Modifier.fillMaxHeight(); val grow = Modifier.weight(1f); val count = Modifier.width(154.dp)
     if (!vm.humanTurn) { if (g.phase == Phase.OVER) Again(vm, grow) else Box(grow) { LogPill(vm, log) }; return }
     when (g.phase) {
-        Phase.PLACE -> if (g.mustExchange) Btn("Canjear por ${g.exchangeValue(g.current)}: tenés 5 tarjetas", grow, primary = true, compact = true, onClick = cards) else { val ok = a >= 0 && g.owner[a] == g.current
-            T(batchName(vm, g), 13, Gold, true, grow, lines = 2)
+        Phase.PLACE -> { val ok = a >= 0 && g.owner[a] == g.current
+            // El aviso ocupa el lugar del texto: suelto sobre el mapa tapaba Sudamérica.
+            if (fullHand(vm, g)) T("Tenés 5 tarjetas: canjeá o no recibís otra.", 12, Gold, true, grow.clickable(onClickLabel = "Ver las tarjetas", onClick = cards), lines = 3)
+            else T(batchName(vm, g), 13, Gold, true, grow, lines = 2)
             Counter("${vm.poolLeft()}", c, ok && vm.canUnplace(a) > 0, ok && vm.canPlace(a) > 0, { vm.unplace(a, 1) }, count) { vm.place(a, 1) }
             if (vm.batch > 0) Btn("Atrás", fit.width(100.dp)) { vm.previousBatch() }
+            // El lugar de "Listo" queda reservado: si apareciera donde está el "+", un toque de más confirmaría sin querer.
+            if (vm.poolLeft() != 0) Spacer(Modifier.width(100.dp))
         }
         Phase.ATTACK -> { val pair = a >= 0 && d >= 0 && g.owner[d] != g.current
             PairBar(if (a >= 0) M.names[a] else "Desde…", if (a >= 0) g.armies[a] else null, c, { vm.cycleFrom(1) }, if (pair) M.names[d] else "¿Cuál?", if (pair) g.armies[d] else null, if (pair) vm.color(g.owner[d]) else Panel2, a >= 0, grow) { vm.cycleTo(1) }

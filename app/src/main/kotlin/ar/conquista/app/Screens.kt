@@ -155,7 +155,7 @@ val RULES = listOf(
     "Conquistar" to "Al dejar un país sin ejércitos lo conquistás y pasás entre 1 y 3 ejércitos. Podés seguir atacando todas las veces que quieras.",
     "Reagrupar" to "Al terminar los ataques podés mover ejércitos entre países propios limítrofes: tocá el que manda y después el que recibe; cada toque más sobre el que recibe le pasa otro. Un ejército que ya se movió no puede volver a moverse en ese turno, y siempre queda al menos uno.",
     "Tarjetas" to "Si conquistaste al menos un país recibís una tarjeta. Desde tu tercer canje hacen falta dos conquistas. Si tenés el país de la tarjeta, ese país recibe 3 ejércitos una vez.",
-    "Canjes" to "Tres tarjetas del mismo símbolo, o tres distintas, se canjean por ejércitos al empezar a incorporar. El comodín vale por cualquiera. Tus canjes valen 3, 6 y 9; después, 4 más cada vez: 13, 17, 21. Con 5 tarjetas el canje es obligatorio.",
+    "Canjes" to "Tres tarjetas del mismo símbolo, o tres distintas, se canjean por ejércitos al empezar a incorporar. El comodín vale por cualquiera. Tus canjes valen 3, 6 y 9; después, 4 más cada vez: 13, 17, 21. Se puede tener hasta 5 tarjetas: con 5 no estás obligado a canjear, pero no recibís otra hasta que lo hagas.",
 )
 
 @Composable

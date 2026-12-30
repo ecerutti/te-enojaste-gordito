@@ -49,6 +49,7 @@ origen a Robolectric.
   tira cada uno. Con dos dados comparados puede haber empate y se muestra aparte.
 - El "?" pide un consejo y, tocado otra vez, lo saca; también se saca tocando el cartel.
 - Reagrupar: al elegir el par ya pasa 1, y cada toque más sobre el que recibe pasa otro, igual que el "+". Se puede deshacer. Al canjear se iluminan las tarjetas elegidas.
+- Con 5 tarjetas el canje es opcional, como en el reglamento, pero no se recibe otra hasta hacerlo. Los bots canjean apenas pueden.
 - Los nombres de los países no están siempre a la vista: aparecen al tocar un país, o todos juntos con el botón "Aa" (un toque los deja,
   apretado los muestra hasta soltar). Los dados se ven grandes sobre el tablero y son opcionales.
 - Casi sin sonidos. Nada fijo que tape países: por eso los controles van en las esquinas libres.

@@ -110,13 +110,14 @@ class Game private constructor(val cfg: Config, var rng: Random) {
     // --- cartas -------------------------------------------------------------
     fun exchangeValue(p: Int) = exchangeValueFor(exchanges[p])
     fun canExchange(p: Int) = phase == Phase.PLACE && round >= 4 && bestSet(hand[p]) != null
-    val mustExchange get() = phase == Phase.PLACE && round >= 4 && hand[current].size >= 5
+    /** Con [HAND] tarjetas el canje no es obligatorio, pero hasta hacerlo no se recibe otra. */
+    fun handFull(p: Int) = hand[p].size >= HAND
 
     fun legal(a: Action): Boolean {
         val p = current
         return when (a) {
             is Action.Exchange -> phase == Phase.PLACE && round >= 4 && a.cards.size == 3 && a.cards.distinct().size == 3 && hand[p].containsAll(a.cards) && isSet(a.cards[0], a.cards[1], a.cards[2])
-            is Action.Place -> phase == Phase.PLACE && !mustExchange && a.n > 0 && a.t in owner.indices && owner[a.t] == p && a.n <= freePool + contPool[WorldMap.continentOf[a.t]]
+            is Action.Place -> phase == Phase.PLACE && a.n > 0 && a.t in owner.indices && owner[a.t] == p && a.n <= freePool + contPool[WorldMap.continentOf[a.t]]
             is Action.Attack -> phase == Phase.ATTACK && a.from in owner.indices && a.to in owner.indices && owner[a.from] == p && owner[a.to] != p && armies[a.from] > 1 && WorldMap.adjacent(a.from, a.to)
             is Action.Occupy -> phase == Phase.OCCUPY && a.n in 1..minOf(3, armies[occFrom] + armies[occTo] - 1)
             Action.EndAttack -> phase == Phase.ATTACK
@@ -184,7 +185,7 @@ class Game private constructor(val cfg: Config, var rng: Random) {
     private fun settleCards(p: Int) {
         lastCard = -1
         val got = ArrayList<Int>()
-        if (earnsCard(p, conquests) && deck.isNotEmpty() && hand[p].size < 5) { lastCard = deck.removeAt(deck.size - 1); hand[p].add(lastCard) }
+        if (earnsCard(p, conquests) && deck.isNotEmpty() && !handFull(p)) { lastCard = deck.removeAt(deck.size - 1); hand[p].add(lastCard) }
         for (c in hand[p]) if (!claimed[c] && owner[c] == p) { claimed[c] = true; armies[c] += 3; got += c }
         lastBonus = got
     }
@@ -202,6 +203,7 @@ class Game private constructor(val cfg: Config, var rng: Random) {
 
     companion object {
         private const val SAVE = 0x43500001
+        const val HAND = 5
         fun load(i: java.io.DataInputStream, rng: Random = Random.Default): Game = with(i) {
             fun ints(a: IntArray) { for (k in a.indices) a[k] = readInt() }
             fun list(a: ArrayList<Int>) { a.clear(); repeat(readInt()) { a.add(readInt()) } }

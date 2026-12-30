@@ -236,6 +236,19 @@ class SizesTest : Screens() {
             assertEquals(1, rule.onAllNodesWithContentDescription("Tirada de dados").fetchSemanticsNodes().size); shot("34_${l.name.lowercase()}") }
         vm.chooseLook(Look.RELIEF)
     }
+    /** Con 5 tarjetas avisa, deja jugar sin canjear y no da la sexta. */
+    private fun cincoTarjetasEn(n: String) {
+        show(); vm.start(setup(5, Kind.RECRUIT), Random(8)); untilHuman(); var g = vm.g!!; g.round = 5; g.contPool.fill(0); vm.clearSel(); step()
+        fun sign() = rule.onAllNodesWithText("no recibís otra.", substring = true).fetchSemanticsNodes().size
+        assertEquals(0, sign()); for (c in listOf(0, 1, 2, 20, 9)) { g.hand.forEach { it.remove(c) }; g.deck.remove(c); g.hand[0].add(c) }; vm.leave(); vm.resume(); step(); g = vm.g!!
+        assertEquals(1, sign()); shot("${n}_aviso"); rule.onNodeWithText("no recibís otra.", substring = true).performClick(); step(); rule.onAllNodesWithText("Canjear por ", substring = true).onLast().assertIsDisplayed(); tapText("Cerrar")
+        placeAll(); step(); assertEquals(0, sign()); tapText("Listo"); assertEquals(Phase.ATTACK, g.phase); assertEquals(5, g.hand[0].size)
+        g.conquests = 1; vm.endAttack(); vm.endTurn(); assertEquals(5, g.hand[0].size); assertEquals(null, vm.newCard); assertTrue(vm.log.any { "no recibís otra" in it.text })
+    }
+    @Test fun cincoTarjetas() = cincoTarjetasEn("39")
+    @Test @org.robolectric.annotation.Config(sdk = [34], qualifiers = "w640dp-h360dp-land-xhdpi") fun cincoTarjetasEn16x9() = cincoTarjetasEn("39_16x9")
+    @Test @org.robolectric.annotation.Config(sdk = [34], qualifiers = "w533dp-h320dp-land-xhdpi", fontScale = 1.3f) fun cincoTarjetasEnChico() = cincoTarjetasEn("39_chico")
+
     /** Las cuatro clases de tarjeta en cada mapa, con el trío elegido, y la tarjeta recién ganada. */
     private fun tarjetasEn(n: String, looks: List<Look>) {
         show(); vm.start(setup(5, Kind.RECRUIT), Random(8)); untilHuman(); val g = vm.g!!; g.round = 5

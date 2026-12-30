@@ -12,6 +12,7 @@ import org.robolectric.annotation.Config as Device
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /** Recorre toda la app en pantallas de distintos tamaños y formas, y anota textos cortados y botones que se salen o quedan chicos. */
 abstract class Devices : Screens() {
@@ -35,10 +36,13 @@ abstract class Devices : Screens() {
         RuntimeEnvironment.setFontScale(font); show(); val looks = listOf(Look.RELIEF, Look.MOSAIC, Look.LEATHER, Look.EBONY, Look.GLASS)
         fun see(w: String) { check(w); shot("40_${n}_$w") }
         vm.start(setup(6, Kind.RECRUIT), Random(4)); untilHuman(); vm.leave(); see("inicio"); tapText("Nueva partida"); see("reemplazar"); tapText("Elegir la nueva partida"); tapText("Objetivos secretos"); see("nueva"); vm.screen = Screen.STATS; see("resultados"); vm.screen = Screen.RULES; see("reglas"); vm.screen = Screen.MENU; step()
-        vm.resume(); vm.chooseLook(looks[n.length % 5]); step(); Thread.sleep(700); step(); val g = vm.g!!; see("incorporar"); assertEquals(0, rule.onAllNodesWithContentDescription("País siguiente").fetchSemanticsNodes().size)
+        vm.resume(); vm.chooseLook(looks[n.length % 5]); step(); Thread.sleep(700); step(); val g = vm.g!!; see("incorporar")
+        fun plus() = rule.onNodeWithContentDescription("Sumar uno").fetchSemanticsNode().boundsInRoot
+        fun full(w: String, plus: androidx.compose.ui.geometry.Rect) { see(w); val x = rule.onAllNodesWithText(if (vm.lastBatch) "Listo" else "Seguir: ", substring = true).onFirst().fetchSemanticsNode().boundsInRoot; assertEquals(plus, plus(), "El + se movió en $w"); assertFalse(x.overlaps(plus), "$x tapa el + en $w") }
+        assertEquals(0, rule.onAllNodesWithContentDescription("País siguiente").fetchSemanticsNodes().size)
         // Segunda tanda, con el "Atrás" a la vista.
-        val own = g.owner.indices.first { g.owner[it] == g.current }; val cont = WorldMap.continentOf[own]; g.contPool[cont] = 3; vm.clearSel(); val free = g.owner.indices.first { g.owner[it] == g.current }; vm.tap(free); vm.place(free, 99); vm.nextBatch(); step(); assertEquals(1, vm.batch); vm.tap(own)
-        see("incorporar_atras"); rule.onNodeWithText("Atrás").assertIsDisplayed(); tapText("Atrás"); assertEquals(0, vm.batch); g.contPool[cont] = 0; vm.clearSel(); step(); placeAll(); vm.confirmPlace(); untilHuman(); placeAll(); vm.confirmPlace(); untilHuman(); assertEquals(Phase.ATTACK, g.phase)
+        val own = g.owner.indices.first { g.owner[it] == g.current }; val cont = WorldMap.continentOf[own]; g.contPool[cont] = 3; vm.clearSel(); val free = g.owner.indices.first { g.owner[it] == g.current }; vm.tap(free); vm.place(free, 1); step(); val p1 = plus(); vm.place(free, 99); step(); full("incorporar_seguir", p1); vm.nextBatch(); step(); assertEquals(1, vm.batch); vm.tap(own)
+        see("incorporar_atras"); rule.onNodeWithText("Atrás").assertIsDisplayed(); vm.place(own, 1); step(); val p2 = plus(); vm.place(own, 99); step(); full("incorporar_listo", p2); vm.unplace(own, 99); step(); tapText("Atrás"); assertEquals(0, vm.batch); g.contPool[cont] = 0; vm.clearSel(); step(); placeAll(); vm.confirmPlace(); untilHuman(); placeAll(); vm.confirmPlace(); untilHuman(); assertEquals(Phase.ATTACK, g.phase)
         // Los nombres más largos, con muchos ejércitos.
         val a = WorldMap.index("GRANBRETANA"); val d = WorldMap.index("GROENLANDIA"); val near = WorldMap.adj[a].first { it != d }; val foe = if (WorldMap.adjacent(a, d)) d else near
         g.owner[a] = 0; g.armies[a] = 124; g.owner[foe] = 1; g.armies[foe] = 1; vm.release(); see("atacar_sin_elegir")

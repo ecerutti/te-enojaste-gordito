@@ -79,6 +79,14 @@ class RulesTest {
         g.apply(Action.EndTurn); assertEquals(4, g.armies[c]); assertEquals(listOf(c), g.lastBonus)
     }
 
+    /** Con 5 tarjetas se puede jugar sin canjear, pero no se recibe la sexta. */
+    @Test fun conCincoTarjetasElCanjeEsOpcional() {
+        fun full(): Game { val g = blank(Config(2)); give(g, { it % 2 }); g.round = 5; g.phase = Phase.PLACE; g.freePool = 3; for (c in listOf(0, 1, 2, 3, 4)) { g.deck.remove(c); g.hand[0].add(c) }; return g }
+        fun end(g: Game) { g.apply(Action.Place(g.owner.indexOf(0), g.poolTotal)); g.conquests = 1; g.apply(Action.EndAttack); g.apply(Action.EndTurn) }
+        val g = full(); assertTrue(g.canExchange(0)); assertTrue(g.legal(Action.Place(g.owner.indexOf(0), 1))); val deck = g.deck.size; end(g); assertEquals(5, g.hand[0].size); assertEquals(-1, g.lastCard); assertEquals(deck, g.deck.size)
+        val h = full(); h.apply(Action.Exchange(Game.bestSet(h.hand[0], h.claimed)!!)); assertEquals(6, h.poolTotal); end(h); assertEquals(3, h.hand[0].size); assertTrue(h.lastCard >= 0)
+    }
+
     @Test fun tercerCanjeExigeDosConquistas() {
         val g = blank(Config(2)); assertTrue(g.earnsCard(0, 1)); g.exchanges[0] = 3; assertFalse(g.earnsCard(0, 1)); assertTrue(g.earnsCard(0, 2))
     }
