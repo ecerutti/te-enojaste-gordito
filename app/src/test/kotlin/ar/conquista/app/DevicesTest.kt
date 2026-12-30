@@ -13,6 +13,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** Recorre toda la app en pantallas de distintos tamaños y formas, y anota textos cortados y botones que se salen o quedan chicos. */
 abstract class Devices : Screens() {
@@ -35,7 +36,11 @@ abstract class Devices : Screens() {
     protected fun tour(n: String, font: Float = 1f) {
         RuntimeEnvironment.setFontScale(font); show(); val looks = listOf(Look.RELIEF, Look.MOSAIC, Look.LEATHER, Look.EBONY, Look.GLASS)
         fun see(w: String) { check(w); shot("40_${n}_$w") }
-        vm.start(setup(6, Kind.RECRUIT), Random(4)); untilHuman(); vm.leave(); see("inicio"); tapText("Nueva partida"); see("reemplazar"); tapText("Elegir la nueva partida"); tapText("Objetivos secretos"); see("nueva"); vm.screen = Screen.STATS; see("resultados"); vm.screen = Screen.RULES; see("reglas"); vm.screen = Screen.MENU; step()
+        vm.start(setup(6, Kind.RECRUIT), Random(4)); untilHuman(); vm.leave(); see("inicio")
+        // La versión, abajo a la derecha, sin pisar ningún botón.
+        val v = rule.onNodeWithText("v" + app.packageManager.getPackageInfo(app.packageName, 0).versionName).assertIsDisplayed().fetchSemanticsNode().boundsInRoot; val all = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        assertTrue(v.center.x > all.width * .8f && v.center.y > all.height * .8f, "La versión quedó en $v"); for (b in rule.onAllNodes(hasClickAction()).fetchSemanticsNodes()) assertFalse(b.boundsInRoot.overlaps(v), "La versión pisa un botón")
+        tapText("Nueva partida"); see("reemplazar"); tapText("Elegir la nueva partida"); tapText("Objetivos secretos"); see("nueva"); vm.screen = Screen.STATS; see("resultados"); vm.screen = Screen.RULES; see("reglas"); vm.screen = Screen.MENU; step()
         vm.resume(); vm.chooseLook(looks[n.length % 5]); step(); Thread.sleep(700); step(); val g = vm.g!!; see("incorporar")
         fun plus() = rule.onNodeWithContentDescription("Sumar uno").fetchSemanticsNode().boundsInRoot
         fun full(w: String, plus: androidx.compose.ui.geometry.Rect) { see(w); val x = rule.onAllNodesWithText(if (vm.lastBatch) "Listo" else "Seguir: ", substring = true).onFirst().fetchSemanticsNode().boundsInRoot; assertEquals(plus, plus(), "El + se movió en $w"); assertFalse(x.overlaps(plus), "$x tapa el + en $w") }

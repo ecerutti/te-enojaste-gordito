@@ -68,6 +68,8 @@ private fun Menu(vm: GameModel, geo: Geo) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Btn("Reglas", Modifier.weight(1f)) { vm.screen = Screen.RULES }; Btn("Mis resultados", Modifier.weight(1f)) { vm.screen = Screen.STATS } }
         }
     }
+    val ctx = androidx.compose.ui.platform.LocalContext.current; val version = remember { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 12.dp, vertical = 8.dp), Alignment.BottomEnd) { T("v$version", 11, Dim, lines = 1) }
     if (ask) Sheet("¿Empezar otra partida?", { ask = false }, 400.dp) {
         T("La partida guardada se reemplaza cuando empieces la nueva.", 14, Dim); Spacer(Modifier.height(12.dp))
         Btn("Elegir la nueva partida", Modifier.fillMaxWidth(), primary = true) { ask = false; vm.screen = Screen.SETUP }
