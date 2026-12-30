@@ -129,7 +129,7 @@ private fun Controls(vm: GameModel, g: Game) {
         Phase.ATTACK -> {
             val pair = a >= 0 && d >= 0 && g.owner[d] != g.current
             PairBar(if (a >= 0) M.names[a] else "Desde…", if (a >= 0) g.armies[a] else null, c, { vm.cycleFrom(1) }, if (pair) M.names[d] else "¿Cuál?", if (pair) g.armies[d] else null, if (pair) vm.color(g.owner[d]) else Panel2, a >= 0) { vm.cycleTo(1) }
-            if (pair) Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { Odds(vm.chance, g.armies[a], g.armies[d], Modifier.weight(1f)); Btn("Atacar", Modifier.weight(1.4f), primary = true) { vm.attackOnce() } }
+            if (pair) Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { Odds(vm, g.armies[a], g.armies[d], Modifier.weight(1f)); Btn("Atacar", Modifier.weight(1.25f), primary = true) { vm.attackOnce() } }
             else T("Tocá el país que querés atacar.", 12, Dim, modifier = Modifier.heightIn(min = 44.dp)) // mismo alto que con el botón: si no, el consejo salta
         }
         Phase.OCCUPY -> {
@@ -251,13 +251,21 @@ private fun BoxScope.DiceTable(vm: GameModel, start: Dp) {
         if (done && x.conquered) T("¡${vm.seats[x.attacker].name} conquista ${WorldMap.names[x.to]}!".replace("¡Vos conquista ", "¡Conquistaste "), 18, Gold, true, Modifier.skin(Part.PANEL, 12.dp).padding(horizontal = 16.dp, vertical = 6.dp), lines = 1)
     }
 }
+/** Porcentaje del ataque elegido; al tocarlo cambia entre conquistar el país y ganar la tirada. En la barra ([bar]) no hay alto para tres renglones: el empate va al costado. */
 @Composable
-private fun Odds(mode: Chance, att: Int, def: Int, m: Modifier) = Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
+private fun Odds(vm: GameModel, att: Int, def: Int, m: Modifier, bar: Boolean = false) {
     fun pc(x: Double) = Math.round(x * 100).toInt()
-    @Composable fun big(p: Int, good: Int) = T(if (p >= 100) "+99 %" else "$p %", 16, if (good >= 65) Good else if (good >= 40) Gold else Danger, true, lines = 1)
-    if (mode == Chance.COUNTRY) { val p = pc(Battle.pWin(att, def)); big(p, p); T("de ganar", 10, Dim, lines = 1) }
-    else { val r = Battle.roll(att, def)   // al comparar dos dados puede perder uno cada uno: para el color, eso es media victoria
-        big(pc(r.win), pc(r.win + r.tie / 2)); T("${r.attDice} contra ${r.defDice}", 10, Dim, lines = 1); if (r.tie > 0) T("${pc(r.tie)} % empate", 10, Dim, lines = 1) }
+    val roll = if (vm.chance == Chance.ROLL) Battle.roll(att, def) else null; val tie = roll != null && roll.tie > 0; val side = bar && tie
+    val win = pc(roll?.win ?: Battle.pWin(att, def)); val good = if (roll == null) win else pc(roll.win + roll.tie / 2)   // con dos dados puede perder uno cada uno: para el color, eso es media victoria
+    Row((if (bar) m.width(if (side) 112.dp else 72.dp) else m).heightIn(min = if (bar) 44.dp else 50.dp).skin(Part.TRACK, 10.dp).clickable(onClickLabel = "Cambiar qué porcentaje se muestra") { vm.chooseChance(Chance.entries[1 - vm.chance.ordinal]) }
+        .semantics { contentDescription = "Porcentaje ${vm.chance.label.lowercase()}" }, Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            T(if (win >= 100) "+99 %" else "$win %", 16, if (good >= 65) Good else if (good >= 40) Gold else Danger, true, lines = 1)
+            T(if (roll == null) "conquistar" else "${roll.attDice} contra ${roll.defDice}", 10, Dim, lines = 1)
+            if (tie && !side) T("${pc(roll!!.tie)} % empate", 10, Dim, lines = 1)
+        }
+        if (side) Column(horizontalAlignment = Alignment.CenterHorizontally) { T("${pc(roll!!.tie)} %", 13, Dim, true, lines = 1); T("empate", 10, Dim, lines = 1) }
+    }
 }
 
 /** Los mismos controles en una sola fila, para pantallas donde la tarjeta taparía Sudamérica. */
@@ -277,7 +285,7 @@ private fun RowScope.Bar(vm: GameModel, g: Game, cards: () -> Unit, log: () -> U
         }
         Phase.ATTACK -> { val pair = a >= 0 && d >= 0 && g.owner[d] != g.current
             PairBar(if (a >= 0) M.names[a] else "Desde…", if (a >= 0) g.armies[a] else null, c, { vm.cycleFrom(1) }, if (pair) M.names[d] else "¿Cuál?", if (pair) g.armies[d] else null, if (pair) vm.color(g.owner[d]) else Panel2, a >= 0, grow) { vm.cycleTo(1) }
-            if (pair) { Odds(vm.chance, g.armies[a], g.armies[d], Modifier.width(62.dp)); Btn("Atacar", fit.width(100.dp), primary = true, compact = true) { vm.attackOnce() } }
+            if (pair) { Odds(vm, g.armies[a], g.armies[d], Modifier, bar = true); Btn("Atacar", fit.width(100.dp), primary = true, compact = true) { vm.attackOnce() } }
         }
         Phase.OCCUPY -> { val mx = occupyMax(g)
             Column(grow) { T("¡${M.names[g.occTo]} es tuyo!", 14, Good, true, lines = 1); T("¿Con cuántos lo ocupás?", 12, Dim, lines = 1) }

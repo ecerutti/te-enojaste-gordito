@@ -143,7 +143,7 @@ fun MapView(vm: GameModel, geo: Geo, modifier: Modifier = Modifier, rail: Float 
         .semantics { contentDescription = "Mapa del mundo"; testTag = "map" }
         .pointerInput(Unit) { detectTransformGestures { c, d, z, _ -> val nz = (zoom * z).coerceIn(1f, 4f); val k = nz / zoom; pan = clamp((pan - c) * k + c + d, nz); zoom = nz } }
         .pointerInput(Unit) { detectTapGestures { c ->
-            val s = base() * zoom; val p = Offset((c.x - pan.x) / s + ox, (c.y - pan.y) / s + oy); val q = density / s / zoom.pow(.35f)
+            val s = base() * zoom; val p = Offset((c.x - pan.x) / s + ox, (c.y - pan.y) / s + oy); val q = density / s * textGrow(zoom)
             val sg = geo.sign.indices.firstOrNull { abs(signAt(geo, it, q).x - p.x) < SIGN_W * q / 2 && abs(geo.sign[it].y - p.y) < SIGN_H * q / 2 }
             val t = geo.hit(p, 22 * density / s)
             when { sg != null -> vm.focus = if (vm.focus == sg) -1 else sg; t >= 0 -> { vm.tap(t); vm.peek = GameModel.Peek(t) }; else -> { vm.focus = -1; vm.peek = null; if (vm.g?.phase != Phase.PLACE) { vm.from = -1; vm.to = -1 } } }
@@ -193,26 +193,26 @@ fun MapView(vm: GameModel, geo: Geo, modifier: Modifier = Modifier, rail: Float 
         // Bajas de la última tirada, para seguir el combate aunque no se muestren los dados.
         Canvas(Modifier.fillMaxSize()) {
             val f = vm.fx; if (f == null || hit.value >= 1f) return@Canvas
-            world { dp -> val a = min(1f, (1 - hit.value) * 2.2f)
-                for ((t, n) in listOf(f.from to f.lossA, f.to to f.lossD)) if (t >= 0 && n > 0) label(tm, "−$n", geo.center[t] - Offset(0f, (13f + 12f * hit.value) * dp), 15f, dp, Color(0xFFFF9C90).copy(a), FontWeight.Black, INK.copy(a)) }
+            world { dp -> val a = min(1f, (1 - hit.value) * 2.2f); val k = textGrow(zoom)
+                for ((t, n) in listOf(f.from to f.lossA, f.to to f.lossD)) if (t >= 0 && n > 0) label(tm, "−$n", geo.center[t] - Offset(0f, (13f + 12f * hit.value) * dp * k), 15f * k, dp, Color(0xFFFF9C90).copy(a), FontWeight.Black, INK.copy(a)) }
         }
         // Fichas y nombres.
         Canvas(cached) {
             vm.tick; val g = vm.g ?: return@Canvas
             world { dp ->
-                val k = zoom.pow(.35f)
+                val k = textGrow(zoom)
                 for (t in geo.path.indices) {
                     // Sin nombre, el número baja al medio del país. El nombre aparece al tocarlo, al elegirlo o cuando lo atacan.
                     val peek = t == vm.peek?.t; val named = vm.names || peek || t == vm.from || t == vm.to; val o = geo.center[t] + Offset(0f, if (vm.names) 0f else 9f); val add = vm.pending[t] ?: 0; val n = g.armies[t] + add; val f = off(t)
-                    label(tm, "$n", o, (if (n > 99) 12f else if (vm.names) 15f else 17f) / k, dp, lerp(if (add > 0) Color(0xFFFFE08A) else Color.White, Color(0xFF93A0AB), f), FontWeight.Black, INK)
-                    if (named) label(tm, WorldMap.names[t], o + Offset(0f, (if (vm.names) 11.4f else 13f) * dp / k), (if (vm.names) 6.9f else 9f) / k, dp, lerp(Color.White, Color(0xFF87949F), if (peek) 0f else f), FontWeight.SemiBold, INK)
+                    label(tm, "$n", o, (if (n > 99) 12f else if (vm.names) 15f else 17f) * k, dp, lerp(if (add > 0) Color(0xFFFFE08A) else Color.White, Color(0xFF93A0AB), f), FontWeight.Black, INK)
+                    if (named) label(tm, WorldMap.names[t], o + Offset(0f, (if (vm.names) 11.4f else 13f) * dp * k), (if (vm.names) 6.9f else 9f) * k, dp, lerp(Color.White, Color(0xFF87949F), if (peek) 0f else f), FontWeight.SemiBold, INK)
                 }
                 // Rutas que dan la vuelta al mundo: a dónde llevan. Nunca pasan el borde de la pantalla.
                 val (u, l) = fitMap(size.width.toFloat(), size.height.toFloat(), railPx); val spare = l / u; val right = (size.width - railPx - l) / u - MAP_W
                 for (q in geo.routes) if (q.edge) {
                     val e = q.pts.last(); val up = e.y < geo.h / 2; val s = "a " + WorldMap.names[q.to]; val half = 2.1f * s.length * density / u
                     val x = if (e.x >= geo.w / 2) min(MAP_X + MAP_W + if (up) -22f else 14f, MAP_X + MAP_W + right - half + if (up || !corner) 0f else 24f) else if (up) max(q.pts.first().x - 6, if (corner) MAP_X + (54 * density - l) / u + half else 0f) else q.pts.first().x - 104f
-                    label(tm, s, Offset(x, e.y + if (!up) (if (e.x < geo.w / 2) -20f else -26f) else if (e.x < geo.w / 2) -18f else 24f), 7f / k, dp, Color(0xFFBFE0F0), FontWeight.Medium)
+                    label(tm, s, Offset(x, e.y + if (!up) (if (e.x < geo.w / 2) -20f else -26f) else if (e.x < geo.w / 2) -18f else 24f), 7f * k, dp, Color(0xFFBFE0F0), FontWeight.Medium)
                 }
                 for (c in 0 until 6) sign(tm, geo, c, g, vm, k, dp, 1f - .5f * dim)
             }
@@ -261,6 +261,9 @@ private fun DrawScope.label(tm: TextMeasurer, s: String, at: Offset, sp: Float, 
     }
 }
 
+/** Cuánto crecen los números y carteles al acercar el mapa: acompañan, pero menos que los países, para no taparlos. */
+private fun textGrow(zoom: Float) = zoom.pow(.6f)
+
 /** Medidas del cartel de un continente, en dp a zoom 1. */
 private const val SIGN_W = 58f; private const val SIGN_THIN = 43f; private const val SIGN_H = 40f
 
@@ -270,16 +273,16 @@ private fun thin(geo: Geo, c: Int, u: Float) = geo.gap[c].let { (a, b) -> b - a 
 private fun signAt(geo: Geo, c: Int, u: Float): Offset { val (a, b) = geo.gap[c]; val h = (if (thin(geo, c, u)) SIGN_THIN else SIGN_W) * u / 2; val p = geo.sign[c]
     return Offset(if (b - a <= 2 * h) (a + b) / 2 else p.x.coerceIn(a + h, b - h), p.y) }
 private fun DrawScope.sign(tm: TextMeasurer, geo: Geo, c: Int, g: Game, vm: GameModel, k: Float, dp: Float, alpha: Float) {
-    val m = WorldMap.members[c]; val o = g.owner[m[0]]; val all = m.all { g.owner[it] == o }; val v = vm.viewer; val u = dp / k
+    val m = WorldMap.members[c]; val o = g.owner[m[0]]; val all = m.all { g.owner[it] == o }; val v = vm.viewer; val u = dp * k
     val at = signAt(geo, c, u); val col = if (all) lerp(vm.color(o), Color.White, .35f) else CONT[c]
     val n = WorldMap.continents[c].uppercase(); val cut = n.indexOf(' '); val rows = if (cut > 0) listOf(n.substring(0, cut), n.substring(cut + 1)) else listOf(n)
     var y = at.y - (rows.size - 1) * 4.4f * u - 4.6f * u
     if (vm.focus == c) drawRoundRect(col.copy(.18f), at - Offset(SIGN_W * u / 2, SIGN_H * u / 2), Size(SIGN_W * u, SIGN_H * u), CornerRadius(7f * u))
-    for (t in rows) { label(tm, t, Offset(at.x, y), 9f / k, dp, col.copy(alpha), FontWeight.Black, INK.copy(INK.alpha * alpha)); y += 9.2f * u }
+    for (t in rows) { label(tm, t, Offset(at.x, y), 9f * k, dp, col.copy(alpha), FontWeight.Black, INK.copy(INK.alpha * alpha)); y += 9.2f * u }
     // Si no hay lugar al costado, el detalle va en dos renglones.
     val mine = if (all) "✓" else if (v >= 0) "${m.count { g.owner[it] == v }}/${m.size}" else ""; val gain = "+${WorldMap.bonus[c]} fichas"
     for (t in if (mine.isEmpty()) listOf(gain) else if (thin(geo, c, u)) listOf(gain, mine) else listOf("$gain  ·  $mine")) {
-        label(tm, t, Offset(at.x, y + .4f * u), 7.6f / k, dp, lerp(col, Color.White, .35f).copy(alpha), FontWeight.SemiBold, INK.copy(INK.alpha * alpha)); y += 8.4f * u }
+        label(tm, t, Offset(at.x, y + .4f * u), 7.6f * k, dp, lerp(col, Color.White, .35f).copy(alpha), FontWeight.SemiBold, INK.copy(INK.alpha * alpha)); y += 8.4f * u }
 }
 
 private fun DrawScope.routes(g: Geo, dp: Float, a: Float) {

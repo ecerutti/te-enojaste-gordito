@@ -184,7 +184,13 @@ class SizesTest : Screens() {
         rule.onNodeWithContentDescription("Menú").performClick(); step(); tapText("De ganar la tirada"); shot("38_menu"); tapText("Cerrar"); assertEquals(Chance.ROLL, vm.chance)
         for (x in 1..3) for (z in 1..3) { vm.release(); g.armies[a] = x + 1; g.armies[d] = z; vm.tap(a); vm.tap(d); step(); val r = Battle.roll(x + 1, z)
             rule.onNodeWithText("${Math.round(r.win * 100)} %").assertIsDisplayed(); rule.onNodeWithText("$x contra $z").assertIsDisplayed(); assertEquals(if (minOf(x, z) == 2) 1 else 0, rule.onAllNodesWithText("empate", substring = true).fetchSemanticsNodes().size); shot("38_tirada_${x}_$z"); assertEquals(y, top(), 1f, "El panel cambió de alto con $x contra $z") }
-        g.armies[a] = 50; g.armies[d] = 40; step(); assertEquals(Chance.ROLL, GameModel(app).chance, "No quedó guardado"); vm.chooseChance(Chance.COUNTRY)
+        g.armies[a] = 50; g.armies[d] = 40; step(); assertEquals(Chance.ROLL, GameModel(app).chance, "No quedó guardado")
+        // Tocar el porcentaje pasa de un modo al otro, sin soltar el ataque.
+        fun odds() = rule.onNodeWithContentDescription("Porcentaje de", substring = true)
+        odds().assertHeightIsAtLeast(44.dp)
+        odds().performClick(); step(); assertEquals(Chance.COUNTRY, vm.chance); rule.onNodeWithText("conquistar").assertIsDisplayed(); assertEquals(a to d, vm.from to vm.to); shot("38_tocado"); assertEquals(y, top(), 1f)
+        odds().performClick(); step(); assertEquals(Chance.ROLL, vm.chance); rule.onNodeWithText("3 contra 3").assertIsDisplayed(); assertEquals(Chance.ROLL, GameModel(app).chance)
+        vm.chooseChance(Chance.COUNTRY)
     }
     /** El "?" muestra el consejo y lo saca; uno pedido y sacado antes de llegar no aparece después. */
     @Test fun consejoSeOculta() {
@@ -248,6 +254,18 @@ class SizesTest : Screens() {
     @Test fun cincoTarjetas() = cincoTarjetasEn("39")
     @Test @org.robolectric.annotation.Config(sdk = [34], qualifiers = "w640dp-h360dp-land-xhdpi") fun cincoTarjetasEn16x9() = cincoTarjetasEn("39_16x9")
     @Test @org.robolectric.annotation.Config(sdk = [34], qualifiers = "w533dp-h320dp-land-xhdpi", fontScale = 1.3f) fun cincoTarjetasEnChico() = cincoTarjetasEn("39_chico")
+
+    /** Al acercar el mapa los números crecen con él: antes se achicaban. */
+    @Test fun numerosAlAcercar() {
+        show(); vm.start(setup(5, Kind.RECRUIT), Random(8)); untilHuman(); val g = vm.g!!; val t = WorldMap.names.indexOf("Alemania"); vm.chooseLook(Look.GLASS); vm.release(); g.armies.fill(8); vm.toggleNames(); vm.toggleNames(); step(); Thread.sleep(1200); step()
+        val den = app.resources.displayMetrics.density; val m = rule.onNodeWithTag("map").fetchSemanticsNode().boundsInRoot; val rail = m.width - rule.onNodeWithContentDescription("Orden de juego").fetchSemanticsNode().boundsInRoot.left
+        val (z, l) = fitMap(m.width, m.height, rail); val o = Offset(l + geo.center[t].x * z, (m.height - MAP_H * z) / 2 + (geo.center[t].y + 9) * z)
+        fun tall(b: Bitmap, r: Int): Int { val ys = (-r..r).filter { y -> (-r / 2..r / 2).any { x -> b.getPixel((o.x + x).toInt(), (o.y + y).toInt()) == android.graphics.Color.WHITE } }; return if (ys.isEmpty()) 0 else ys.last() - ys.first() + 1 }
+        val before = tall(screen("41_lejos"), (12 * den).toInt())
+        rule.onNodeWithTag("map").performTouchInput { val d = Offset(1f, 0f); pinch(o - d * 40f, o - d * 330f, o + d * 40f, o + d * 330f, 400) }; step(); val after = tall(screen("41_cerca"), (30 * den).toInt())
+        assertTrue(before > 5 * den, "No se encontró el número: $before"); assertTrue(after > before * 1.7f, "El número mide $after de cerca y $before de lejos")
+        vm.toggleNames(); shot("41_cerca_nombres"); vm.toggleNames(); vm.chooseLook(Look.RELIEF)
+    }
 
     /** Las cuatro clases de tarjeta en cada mapa, con el trío elegido, y la tarjeta recién ganada. */
     private fun tarjetasEn(n: String, looks: List<Look>) {
