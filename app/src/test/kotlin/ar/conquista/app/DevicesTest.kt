@@ -35,12 +35,15 @@ abstract class Devices : Screens() {
         RuntimeEnvironment.setFontScale(font); show(); val looks = listOf(Look.RELIEF, Look.MOSAIC, Look.LEATHER, Look.EBONY, Look.GLASS)
         fun see(w: String) { check(w); shot("40_${n}_$w") }
         vm.start(setup(6, Kind.RECRUIT), Random(4)); untilHuman(); vm.leave(); see("inicio"); tapText("Nueva partida"); see("reemplazar"); tapText("Elegir la nueva partida"); tapText("Objetivos secretos"); see("nueva"); vm.screen = Screen.STATS; see("resultados"); vm.screen = Screen.RULES; see("reglas"); vm.screen = Screen.MENU; step()
-        vm.resume(); vm.chooseLook(looks[n.length % 5]); step(); Thread.sleep(700); step(); val g = vm.g!!; see("incorporar"); placeAll(); vm.confirmPlace(); untilHuman(); placeAll(); vm.confirmPlace(); untilHuman(); assertEquals(Phase.ATTACK, g.phase)
+        vm.resume(); vm.chooseLook(looks[n.length % 5]); step(); Thread.sleep(700); step(); val g = vm.g!!; see("incorporar"); assertEquals(0, rule.onAllNodesWithContentDescription("País siguiente").fetchSemanticsNodes().size)
+        // Segunda tanda, con el "Atrás" a la vista.
+        val own = g.owner.indices.first { g.owner[it] == g.current }; val cont = WorldMap.continentOf[own]; g.contPool[cont] = 3; vm.clearSel(); val free = g.owner.indices.first { g.owner[it] == g.current }; vm.tap(free); vm.place(free, 99); vm.nextBatch(); step(); assertEquals(1, vm.batch); vm.tap(own)
+        see("incorporar_atras"); rule.onNodeWithText("Atrás").assertIsDisplayed(); tapText("Atrás"); assertEquals(0, vm.batch); g.contPool[cont] = 0; vm.clearSel(); step(); placeAll(); vm.confirmPlace(); untilHuman(); placeAll(); vm.confirmPlace(); untilHuman(); assertEquals(Phase.ATTACK, g.phase)
         // Los nombres más largos, con muchos ejércitos.
         val a = WorldMap.index("GRANBRETANA"); val d = WorldMap.index("GROENLANDIA"); val near = WorldMap.adj[a].first { it != d }; val foe = if (WorldMap.adjacent(a, d)) d else near
         g.owner[a] = 0; g.armies[a] = 124; g.owner[foe] = 1; g.armies[foe] = 1; vm.release(); see("atacar_sin_elegir")
         // Un toque de verdad sobre el país, no una orden al modelo.
-        rule.onNodeWithTag("map").performTouchInput { click(center) }; step(100); vm.release(); vm.tap(a); vm.tap(foe); see("atacar"); press("Menú"); see("menu"); tapText("Continentes y canjes"); see("continentes"); tapText("Cerrar"); step()
+        rule.onNodeWithTag("map").performTouchInput { click(center) }; step(100); vm.release(); vm.tap(a); vm.tap(foe); see("atacar"); press("Menú"); see("menu"); rule.onNodeWithText("Guardar y salir").assertIsDisplayed(); rule.onNodeWithText("Abandonar").assertIsDisplayed(); for (x in listOf("Porcentaje al atacar", "Velocidad de los bots", "Sonido: ", "Nombres: ", "Reglas", "Tu meta")) rule.onNodeWithText(x, substring = true).assertIsDisplayed(); tapText("Continentes y canjes"); see("continentes"); tapText("Cerrar"); step()
         press("Orden de juego"); see("orden"); tapText("Cerrar"); g.armies[a] = 124; while (g.phase == Phase.ATTACK) { if (vm.from < 0) { vm.tap(a); vm.tap(foe) }; vm.attackOnce() }; see("dados_y_ocupar"); vm.occupy(1); step(3000); vm.endAttack(); step(); see("reagrupar_sin_elegir")
         vm.tap(a); vm.tap(foe); see("reagrupar"); vm.release(); g.round = 5
         for (c in listOf(0, 1, 2, 20)) { g.hand.forEach { it.remove(c) }; g.deck.remove(c); g.hand[0].add(c) }; press("arjetas"); see("tarjetas"); tapText("Cerrar"); vm.endTurn(); step(); rule.mainClock.advanceTimeBy(600); if (vm.newCard != null) see("nueva_tarjeta"); vm.keepCard()

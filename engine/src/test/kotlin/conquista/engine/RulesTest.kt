@@ -147,4 +147,12 @@ class RulesTest {
         val e = Evaluator(net); val x = FloatArray(4); val y = FloatArray(4); e.values(Board(4).load(g, 0), x); e.values(Board(4).load(h, 0), y); assertContentEquals(x, y)
         assertEquals(1f, x.sum(), 1e-4f)
     }
+
+    /** Casos contados uno por uno, fuera del juego: dados de cada uno y tiradas en que gana, empata o pierde el atacante. */
+    @Test fun porcentajeDeUnaTirada() {
+        for ((a, d, w, t, l) in listOf(listOf(1, 1, 15, 0, 21), listOf(1, 2, 55, 0, 161), listOf(1, 3, 225, 0, 1071), listOf(2, 1, 125, 0, 91), listOf(2, 2, 295, 420, 581), listOf(2, 3, 979, 1981, 4816), listOf(3, 1, 855, 0, 441), listOf(3, 2, 2890, 2611, 2275), listOf(3, 3, 16437, 0, 30219))) { val n = (w + t + l).toDouble()
+            for (extra in if (d == 3) listOf(0, 9) else listOf(0)) { val r = Battle.roll(a + 1, d + extra); assertEquals(a to d, r.attDice to r.defDice)
+                assertEquals(w / n, r.win, 1e-9); assertEquals(t / n, r.tie, 1e-9); assertEquals(l / n, r.lose, 1e-9) } }
+        assertEquals(3, Battle.roll(50, 1).attDice)
+    }
 }

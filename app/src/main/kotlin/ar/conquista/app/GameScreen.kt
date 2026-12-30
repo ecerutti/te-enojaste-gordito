@@ -73,16 +73,20 @@ fun GameScreen(vm: GameModel, geo: Geo) {
         when (dlg) {
             Dlg.CARDS -> Cards(vm, g) { close() }
             Dlg.OBJECTIVE -> Sheet("Tu meta", { close() }, 460.dp) { T(vm.objectiveText(vm.viewer), 16); if (g.cfg.objectives) { Spacer(Modifier.height(8.dp)); T("Objetivo común: conquistar ${g.cfg.target} países. Tenés ${g.count[vm.viewer]}.", 14, Dim) } }
-            Dlg.MENU -> Sheet("Partida en pausa", { close() }, 640.dp) { Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+            Dlg.MENU -> Sheet("Partida en pausa", { close() }, 640.dp, {
+                Btn("Continentes y canjes", compact = true) { open(Dlg.CONTINENTS) }; Btn("Reglas", compact = true) { open(Dlg.RULES) }; Btn("Tu meta", compact = true, enabled = vm.viewer >= 0) { open(Dlg.OBJECTIVE) }
+            }) { Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
                 @Composable fun option(t: String, l: List<String>, k: Int, f: (Int) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) { T(t, 13, Ink, true, Modifier.width(92.dp), lines = 2); Choice(l, k, Modifier.weight(1f), onPick = f) }
                 option("Mapa", Look.entries.map { it.label }, vm.look.ordinal) { vm.chooseLook(Look.entries[it]) }
                 option("Mostrar los dados", Dice.entries.map { it.label }, vm.dice.ordinal) { vm.chooseDice(Dice.entries[it]) }
+                option("Porcentaje al atacar", Chance.entries.map { it.label }, vm.chance.ordinal) { vm.chooseChance(Chance.entries[it]) }
                 option("Velocidad de los bots", Speed.entries.map { it.label }, vm.speed.ordinal) { vm.chooseSpeed(Speed.entries[it]) }
-                Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(6.dp)) { val m = Modifier.weight(1f).fillMaxHeight()
-                    Btn(if (vm.soundOn) "Sonido: sí" else "Sonido: no", m, compact = true) { vm.toggleSound() }; Btn(if (vm.names) "Nombres: sí" else "Nombres: no", m, compact = true) { vm.toggleNames() }
-                    Btn("Continentes y canjes", Modifier.weight(1.6f).fillMaxHeight(), compact = true) { open(Dlg.CONTINENTS) }; Btn("Reglas", Modifier.weight(.8f).fillMaxHeight(), compact = true) { open(Dlg.RULES) }; Btn("Tu meta", Modifier.weight(.8f).fillMaxHeight(), compact = true, enabled = vm.viewer >= 0) { open(Dlg.OBJECTIVE) } }
-                Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) { Btn("Guardar y salir", Modifier.weight(1f)) { vm.leave() }; Btn("Abandonar", Modifier.weight(1f), danger = true) { open(Dlg.EXIT) } }
-            } }
+                }
+                // Fija, fuera de lo que se desliza: en pantallas bajas no tiene que quedar escondida.
+                Row(Modifier.padding(top = 6.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) { val m = Modifier.fillMaxHeight().heightIn(min = 48.dp)   // incluye el borde del tema, que no se toca
+                    Btn(if (vm.soundOn) "Sonido: sí" else "Sonido: no", m.weight(.8f), compact = true) { vm.toggleSound() }; Btn(if (vm.names) "Nombres: sí" else "Nombres: no", m.weight(.8f), compact = true) { vm.toggleNames() }
+                    Btn("Guardar y salir", m.weight(1f), compact = true) { vm.leave() }; Btn("Abandonar", m.weight(1f), compact = true, danger = true) { open(Dlg.EXIT) } }
+            }
             Dlg.EXIT -> Sheet("¿Abandonar la partida?", { close() }, 400.dp) { T("Se borra y no vas a poder retomarla.", 14, Dim); Spacer(Modifier.height(12.dp)); Btn("Abandonar y borrar", Modifier.fillMaxWidth(), danger = true) { vm.abandon() } }
             Dlg.RULES -> Sheet("Reglas", { close() }, 680.dp) { RulesText(Modifier.heightIn(max = 270.dp)) }
             Dlg.PLAYERS -> Sheet("Orden de juego", { close() }, 420.dp) { Players(vm, g); Spacer(Modifier.height(6.dp)); T(if (g.cfg.rotating) "El orden rota: en cada ronda empieza el siguiente." else "El orden es fijo durante toda la partida.", 12, Dim) }
@@ -113,14 +117,14 @@ private fun Controls(vm: GameModel, g: Game, cards: () -> Unit) {
     when (g.phase) {
         Phase.PLACE -> if (g.mustExchange) Btn("Canjear por ${g.exchangeValue(g.current)}", Modifier.fillMaxWidth(), primary = true, compact = true, sub = "Tenés 5 tarjetas: es obligatorio", onClick = cards) else {
             val ok = a >= 0 && g.owner[a] == g.current
-            Row(verticalAlignment = Alignment.CenterVertically) { T(batchName(vm, g), 12, Gold, true, Modifier.weight(1f), lines = 2); if (vm.batch > 0) Box(Modifier.skin(Part.KEY, 8.dp).clickable { vm.previousBatch() }.padding(horizontal = 9.dp, vertical = 5.dp)) { T("Atrás", 12, skin().key.ink, true) } }
+            T(batchName(vm, g), 13, Gold, true, lines = 2)
             Counter("${vm.poolLeft()}", c, ok && vm.canUnplace(a) > 0, ok && vm.canPlace(a) > 0, { vm.unplace(a, 1) }) { vm.place(a, 1) }
-            CountryBar(if (ok) M.names[a] else "¿Qué país?", if (ok) g.armies[a] + (vm.pending[a] ?: 0) else null, c) { vm.cycleFrom(it) }
+            if (vm.batch > 0) Btn("Atrás", Modifier.fillMaxWidth()) { vm.previousBatch() }
         }
         Phase.ATTACK -> {
             val pair = a >= 0 && d >= 0 && g.owner[d] != g.current
             PairBar(if (a >= 0) M.names[a] else "Desde…", if (a >= 0) g.armies[a] else null, c, { vm.cycleFrom(1) }, if (pair) M.names[d] else "¿Cuál?", if (pair) g.armies[d] else null, if (pair) vm.color(g.owner[d]) else Panel2, a >= 0) { vm.cycleTo(1) }
-            if (pair) Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { Odds(g.armies[a], g.armies[d], "de ganar", Modifier.weight(1f)); Btn("Atacar", Modifier.weight(1.4f), primary = true) { vm.attackOnce() } }
+            if (pair) Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { Odds(vm.chance, g.armies[a], g.armies[d], Modifier.weight(1f)); Btn("Atacar", Modifier.weight(1.4f), primary = true) { vm.attackOnce() } }
             else T("Tocá el país que querés atacar.", 12, Dim, modifier = Modifier.heightIn(min = 44.dp)) // mismo alto que con el botón: si no, el consejo salta
         }
         Phase.OCCUPY -> {
@@ -243,8 +247,13 @@ private fun BoxScope.DiceTable(vm: GameModel, start: Dp) {
     }
 }
 @Composable
-private fun Odds(att: Int, def: Int, label: String, m: Modifier) { val pc = Math.round(Battle.pWin(att, def) * 100).toInt()
-    Column(m, horizontalAlignment = Alignment.CenterHorizontally) { T(if (pc >= 100) "+99 %" else "$pc %", 16, if (pc >= 65) Good else if (pc >= 40) Gold else Danger, true, lines = 1); T(label, 10, Dim, lines = 1) } }
+private fun Odds(mode: Chance, att: Int, def: Int, m: Modifier) = Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
+    fun pc(x: Double) = Math.round(x * 100).toInt()
+    @Composable fun big(p: Int, good: Int) = T(if (p >= 100) "+99 %" else "$p %", 16, if (good >= 65) Good else if (good >= 40) Gold else Danger, true, lines = 1)
+    if (mode == Chance.COUNTRY) { val p = pc(Battle.pWin(att, def)); big(p, p); T("de ganar", 10, Dim, lines = 1) }
+    else { val r = Battle.roll(att, def)   // al comparar dos dados puede perder uno cada uno: para el color, eso es media victoria
+        big(pc(r.win), pc(r.win + r.tie / 2)); T("${r.attDice} contra ${r.defDice}", 10, Dim, lines = 1); if (r.tie > 0) T("${pc(r.tie)} % empate", 10, Dim, lines = 1) }
+}
 
 /** Los mismos controles en una sola fila, para pantallas donde la tarjeta taparía Sudamérica. */
 @Composable
@@ -253,13 +262,13 @@ private fun RowScope.Bar(vm: GameModel, g: Game, cards: () -> Unit, log: () -> U
     if (!vm.humanTurn) { if (g.phase == Phase.OVER) Again(vm, grow) else Box(grow) { LogPill(vm, log) }; return }
     when (g.phase) {
         Phase.PLACE -> if (g.mustExchange) Btn("Canjear por ${g.exchangeValue(g.current)}: tenés 5 tarjetas", grow, primary = true, compact = true, onClick = cards) else { val ok = a >= 0 && g.owner[a] == g.current
-            T(batchName(vm, g), 12, Gold, true, Modifier.width(92.dp), lines = 2); if (vm.batch > 0) Btn("Atrás", fit.width(62.dp), compact = true) { vm.previousBatch() }
+            T(batchName(vm, g), 13, Gold, true, grow, lines = 2)
             Counter("${vm.poolLeft()}", c, ok && vm.canUnplace(a) > 0, ok && vm.canPlace(a) > 0, { vm.unplace(a, 1) }, count) { vm.place(a, 1) }
-            CountryBar(if (ok) M.names[a] else "¿Qué país?", if (ok) g.armies[a] + (vm.pending[a] ?: 0) else null, c, m = grow.height(44.dp)) { vm.cycleFrom(it) }
+            if (vm.batch > 0) Btn("Atrás", fit.width(100.dp)) { vm.previousBatch() }
         }
         Phase.ATTACK -> { val pair = a >= 0 && d >= 0 && g.owner[d] != g.current
             PairBar(if (a >= 0) M.names[a] else "Desde…", if (a >= 0) g.armies[a] else null, c, { vm.cycleFrom(1) }, if (pair) M.names[d] else "¿Cuál?", if (pair) g.armies[d] else null, if (pair) vm.color(g.owner[d]) else Panel2, a >= 0, grow) { vm.cycleTo(1) }
-            if (pair) { Odds(g.armies[a], g.armies[d], "de ganar", Modifier.width(58.dp)); Btn("Atacar", fit.width(100.dp), primary = true, compact = true) { vm.attackOnce() } }
+            if (pair) { Odds(vm.chance, g.armies[a], g.armies[d], Modifier.width(62.dp)); Btn("Atacar", fit.width(100.dp), primary = true, compact = true) { vm.attackOnce() } }
         }
         Phase.OCCUPY -> { val mx = occupyMax(g)
             Column(grow) { T("¡${M.names[g.occTo]} es tuyo!", 14, Good, true, lines = 1); T("¿Con cuántos lo ocupás?", 12, Dim, lines = 1) }
@@ -288,16 +297,6 @@ private fun Repeat(s: String, label: String, enabled: Boolean, onClick: () -> Un
     Box(Modifier.size(52.dp, 44.dp).skin(Part.KEY, 12.dp, on = enabled)
         .semantics { contentDescription = label; role = Role.Button; if (!enabled) disabled(); onClick { if (on) act(); on } }
         .pointerInput(Unit) { detectTapGestures(onPress = { if (on) { act(); val j = scope.launch { delay(420); while (on) { act(); delay(90) } }; tryAwaitRelease(); j.cancel() } }) }, Alignment.Center) { T(s, 28, skin().key.ink, true) }
-}
-
-/** País elegido, con flechas para pasar al siguiente posible. */
-@Composable
-private fun CountryBar(name: String, armies: Int?, c: Color, enabled: Boolean = true, m: Modifier = Modifier.fillMaxWidth().height(32.dp), onArrow: (Int) -> Unit) = Row(m.skin(Part.PLATE, 10.dp, lerp(c, Color.Black, .42f)), verticalAlignment = Alignment.CenterVertically) {
-    @Composable fun arrow(s: String, l: String, d: Int) = Box(Modifier.width(36.dp).fillMaxHeight().clickable(enabled = enabled, onClickLabel = l) { onArrow(d) }, Alignment.Center) { T(s, 22, if (enabled) Ink else Dim.copy(.4f), true) }
-    arrow("‹", "País anterior", -1)
-    T(name, 13, if (armies == null) Dim else Color.White, armies != null, Modifier.weight(1f), TextAlign.Center, 1)
-    if (armies != null) T("$armies", 15, Color.White, true, lines = 1)
-    arrow("›", "País siguiente", 1)
 }
 
 /** Origen y destino, uno al lado del otro. Tocar cualquiera pasa al siguiente posible. */

@@ -54,12 +54,12 @@ fun Choice(options: List<String>, selected: Int, modifier: Modifier = Modifier, 
 }
 
 @Composable
-fun Sheet(title: String, onClose: (() -> Unit)?, width: Dp = 520.dp, content: @Composable ColumnScope.() -> Unit) {
+fun Sheet(title: String, onClose: (() -> Unit)?, width: Dp = 520.dp, tools: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     val none = remember { MutableInteractionSource() }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(.6f)).clickable(none, null) { onClose?.invoke() }, Alignment.Center) {
         Column(Modifier.padding(12.dp).widthIn(max = width).fillMaxWidth().skin(Part.PANEL, 16.dp).clickable(none, null) {}.padding(16.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                T(title, 20, Ink, true, Modifier.weight(1f), family = Title)
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                T(title, 20, Ink, true, Modifier.weight(1f), family = Title); tools()
                 if (onClose != null) Btn("Cerrar", compact = true, onClick = onClose)
             }
             Spacer(Modifier.height(10.dp)); content()

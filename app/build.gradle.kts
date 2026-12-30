@@ -5,7 +5,7 @@ android {
     namespace = "ar.conquista.app"
     compileSdk = 35
     buildToolsVersion = "35.0.1"
-    defaultConfig { applicationId = "ar.conquista.app"; minSdk = 24; targetSdk = 35; versionCode = 13; versionName = "0.6.7" }
+    defaultConfig { applicationId = "ar.conquista.app"; minSdk = 24; targetSdk = 35; versionCode = 14; versionName = "0.6.8" }
     val ks = rootProject.file("keystore/conquista.jks")
     if (ks.exists()) signingConfigs { create("release") {
         val p = Properties().apply { rootProject.file("keystore/keystore.properties").inputStream().use { s -> load(s) } }

@@ -31,6 +31,8 @@ enum class Screen { MENU, SETUP, GAME, RULES, STATS }
 data class Fx(val from: Int, val to: Int, val color: Int, val id: Int, val lossA: Int = 0, val lossD: Int = 0)
 /** Cuándo aparece el cuadro con la tirada de los dados. */
 enum class Dice(val label: String) { ALWAYS("Siempre"), MINE("Solo los míos"), NEVER("Nunca") }
+/** Qué dice el porcentaje al atacar: quedarse con el país o ganar la próxima tirada. */
+enum class Chance(val label: String) { COUNTRY("De conquistar el país"), ROLL("De ganar la tirada") }
 data class LogLine(val color: Int, val text: String)
 
 val COLOR_NAMES = listOf("Rojo", "Azul", "Amarillo", "Verde", "Violeta", "Celeste")
@@ -84,6 +86,8 @@ class GameModel(app: Application) : AndroidViewModel(app) {
     var focus by mutableIntStateOf(-1)
     var dice by mutableStateOf(Dice.entries[prefs.getInt("dice", Dice.MINE.ordinal)]); private set
     fun chooseDice(d: Dice) { dice = d; prefs.edit().putInt("dice", d.ordinal).apply() }
+    var chance by mutableStateOf(Chance.entries.getOrElse(prefs.getInt("chance", 0)) { Chance.COUNTRY }); private set
+    fun chooseChance(c: Chance) { chance = c; prefs.edit().putInt("chance", c.ordinal).apply() }
     var look by mutableStateOf(Look.entries.getOrElse(prefs.getInt("look", 0)) { Look.RELIEF }); private set
     fun chooseLook(l: Look) { look = l; prefs.edit().putInt("look", l.ordinal).apply() }
     /** Última tirada, si corresponde mostrarla. Entre bots a velocidad inmediata no se llegaría a ver. */

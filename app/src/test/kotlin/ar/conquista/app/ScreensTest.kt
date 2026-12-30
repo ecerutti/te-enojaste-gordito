@@ -70,7 +70,7 @@ class ScreensTest : Screens() {
         // Tocar un país solo lo elige; se suma y se resta con + y −, y las flechas cambian de país.
         val mine = vm.g!!.owner.indices.first { vm.g!!.owner[it] == 0 }; vm.tap(mine); step(100); assertEquals(5, vm.poolLeft())
         fun press(d: String) { rule.onNodeWithContentDescription(d).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); step(100) }
-        press("Sumar uno"); press("Sumar uno"); assertEquals(3, vm.poolLeft()); shot("04b_elegido"); press("Quitar uno"); assertEquals(1, vm.pending[mine]); tapText("›"); assertTrue(vm.from != mine); vm.unplace(mine, 9); assertEquals(5, vm.poolLeft())
+        press("Sumar uno"); press("Sumar uno"); assertEquals(3, vm.poolLeft()); shot("04b_elegido"); press("Quitar uno"); assertEquals(1, vm.pending[mine]); vm.tap(vm.g!!.owner.indices.first { it != mine && vm.g!!.owner[it] == vm.g!!.current }); assertTrue(vm.from != mine); vm.unplace(mine, 9); assertEquals(5, vm.poolLeft())
         placeAll(); shot("05_incorporar_listo"); step(100); tapText("Listo"); untilHuman(); placeAll(); step(100); tapText("Listo"); untilHuman()
         val g = vm.g!!; assertEquals(3, g.round); assertEquals(Phase.ATTACK, g.phase); shot("06_atacar")
         val a = g.owner.indices.filter { g.owner[it] == 0 }.maxBy { g.armies[it] }; val d = WorldMap.adj[a].first { g.owner[it] != 0 }
@@ -174,6 +174,17 @@ class SizesTest : Screens() {
         if (g.phase == Phase.OCCUPY) vm.occupy(1); vm.endAttack(); regroup(); shot("${n}_reagrupar"); vm.release(); step(100); tapText("Terminar turno")
         // Conquistó, así que se le muestra la tarjeta nueva y los bots esperan a que la guarde.
         if (g.conquests > 0 || vm.newCard != null) { val p = g.current; assertEquals(1, g.hand[0].size); assertEquals(g.hand[0][0], vm.newCard!!.card); rule.mainClock.advanceTimeBy(600); shot("${n}_tarjeta"); assertEquals(p, g.current); tapText("Continuar"); assertEquals(null, vm.newCard) }; untilHuman(); assertEquals(4, g.round)
+    }
+    /** El porcentaje de la próxima tirada, elegido en el menú, con todas las combinaciones de dados; el panel no cambia de alto. */
+    @Test fun porcentajeDeLaTirada() {
+        show(); vm.start(setup(6, Kind.RECRUIT), Random(8)); untilHuman(); placeAll(); vm.confirmPlace(); untilHuman(); placeAll(); vm.confirmPlace(); untilHuman(); step(3000); val g = vm.g!!; assertEquals(Phase.ATTACK, g.phase)
+        val a = WorldMap.index("NEWYORK"); val d = WorldMap.index("LABRADOR"); g.owner[a] = 0; g.owner[d] = 1; g.armies[a] = 9; g.armies[d] = 5; vm.release(); vm.tap(a); vm.tap(d); step()
+        fun top() = rule.onNodeWithContentDescription("los nombres", substring = true).fetchSemanticsNode().boundsInRoot.top
+        val y = top(); shot("38_conquistar")
+        rule.onNodeWithContentDescription("Menú").performClick(); step(); tapText("De ganar la tirada"); shot("38_menu"); tapText("Cerrar"); assertEquals(Chance.ROLL, vm.chance)
+        for (x in 1..3) for (z in 1..3) { vm.release(); g.armies[a] = x + 1; g.armies[d] = z; vm.tap(a); vm.tap(d); step(); val r = Battle.roll(x + 1, z)
+            rule.onNodeWithText("${Math.round(r.win * 100)} %").assertIsDisplayed(); rule.onNodeWithText("$x contra $z").assertIsDisplayed(); assertEquals(if (minOf(x, z) == 2) 1 else 0, rule.onAllNodesWithText("empate", substring = true).fetchSemanticsNodes().size); shot("38_tirada_${x}_$z"); assertEquals(y, top(), 1f, "El panel cambió de alto con $x contra $z") }
+        g.armies[a] = 50; g.armies[d] = 40; step(); assertEquals(Chance.ROLL, GameModel(app).chance, "No quedó guardado"); vm.chooseChance(Chance.COUNTRY)
     }
     /** El "?" muestra el consejo y lo saca; uno pedido y sacado antes de llegar no aparece después. */
     @Test fun consejoSeOculta() {

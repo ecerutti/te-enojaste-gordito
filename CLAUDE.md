@@ -44,6 +44,9 @@ origen a Robolectric.
 - Botones, tarjetas y dados con el material de cada mapa. Dados: plástico, vidrio ámbar, piedra romana, hueso y ébano con marfil.
 - Al elegir un país se apaga todo salvo él y los vecinos que sirven para esa jugada. Se cambia de país tocando otro propio, sin soltar.
 - Las fichas se incorporan por tandas: primero por países, después por cada continente, que es lo único iluminado.
+  El país se elige tocándolo en el mapa, sin barra con flechas; "Atrás" vuelve a la tanda anterior.
+- El porcentaje al atacar es el de conquistar el país (el inicial) o, si se elige en el menú, el de ganar la próxima tirada con los dados que
+  tira cada uno. Con dos dados comparados puede haber empate y se muestra aparte.
 - El "?" pide un consejo y, tocado otra vez, lo saca; también se saca tocando el cartel.
 - Reagrupar: al elegir el par ya pasa 1, y cada toque más sobre el que recibe pasa otro, igual que el "+". Se puede deshacer. Al canjear se iluminan las tarjetas elegidas.
 - Los nombres de los países no están siempre a la vista: aparecen al tocar un país, o todos juntos con el botón "Aa" (un toque los deja,

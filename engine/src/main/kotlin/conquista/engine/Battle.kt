@@ -46,6 +46,13 @@ object Battle {
         val s = m.toDouble() / MAX
         return f(maxOf(1, (a / s).toInt()), maxOf(1, Math.ceil(d / s).toInt()), s)
     }
+    /** Una sola tirada entre esos ejércitos: cuántos dados tira cada uno y la probabilidad de perder menos que el otro, lo mismo o más. */
+    class Roll(val attDice: Int, val defDice: Int, val win: Double, val tie: Double, val lose: Double)
+    fun roll(att: Int, def: Int): Roll {
+        val a = minOf(3, att - 1); val d = minOf(3, def); val m = minOf(a, d); var w = 0.0; var t = 0.0; var l = 0.0
+        for (k in 0..m) { val p = loss[a][d][k]; if (2 * k < m) w += p else if (2 * k == m) t += p else l += p }
+        return Roll(a, d, w, t, l)
+    }
     /** Probabilidad de conquistar con [att] ejércitos en el país atacante (incluye el que se queda). */
     fun pWin(att: Int, def: Int) = scaled(att, def) { a, d, _ -> win[a][d] }
     /** Ejércitos esperados en el atacante si conquista. */
