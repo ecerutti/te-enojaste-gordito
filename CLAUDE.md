@@ -48,6 +48,7 @@ origen a Robolectric.
 - El porcentaje al atacar es el de conquistar el país (el inicial) o, si se elige en el menú o tocando el porcentaje, el de ganar la próxima tirada con los dados que
   tira cada uno. Con dos dados comparados puede haber empate y se muestra aparte.
 - El "?" pide un consejo y, tocado otra vez, lo saca; también se saca tocando el cartel.
+- Incorporar: el primer toque elige el país y cada toque más sobre el mismo suma 1, igual que el "+".
 - Reagrupar: al elegir el par ya pasa 1, y cada toque más sobre el que recibe pasa otro, igual que el "+". Se puede deshacer. Al canjear se iluminan las tarjetas elegidas.
 - Con 5 tarjetas el canje es opcional, como en el reglamento, pero no se recibe otra hasta hacerlo. Los bots canjean apenas pueden.
 - Los nombres de los países no están siempre a la vista: aparecen al tocar un país, o todos juntos con el botón "Aa" (un toque los deja,

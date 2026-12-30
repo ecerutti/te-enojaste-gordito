@@ -267,6 +267,22 @@ class SizesTest : Screens() {
         vm.toggleNames(); shot("41_cerca_nombres"); vm.toggleNames(); vm.chooseLook(Look.RELIEF)
     }
 
+    /** Al incorporar, el primer toque en el mapa elige el país y los siguientes suman de a uno, sin confirmar aunque se toque de más. */
+    private fun incorporaTocandoEn(n: String) {
+        show(); vm.start(setup(5, Kind.RECRUIT), Random(8)); untilHuman(); val g = vm.g!!; assertEquals(Phase.PLACE, g.phase); val a = WorldMap.names.indexOf("Australia"); val b = WorldMap.names.indexOf("Alemania")
+        for (t in listOf(a, b)) if (g.owner[t] != 0) { g.count[g.owner[t]]--; g.owner[t] = 0; g.count[0]++ }; vm.clearSel(); vm.leave(); vm.resume(); step(3000)
+        val m = rule.onNodeWithTag("map").fetchSemanticsNode().boundsInRoot; val rail = m.width - rule.onNodeWithContentDescription("Orden de juego").fetchSemanticsNode().boundsInRoot.left; val (z, l) = fitMap(m.width, m.height, rail)
+        // Toque de verdad en la pantalla: si algo tapara el país, le llegaría a eso.
+        fun touch(t: Int) { rule.onRoot().performTouchInput { click(Offset(m.left + l + geo.center[t].x * z, m.top + (m.height - MAP_H * z) / 2 + geo.center[t].y * z)) }; step(100) }
+        val all = vm.poolLeft(); assertTrue(all >= 3); touch(a); assertEquals(a, vm.from); assertEquals(all, vm.poolLeft(), "El primer toque solo elige")
+        touch(a); assertEquals(1, vm.pending[a]); touch(a); assertEquals(2, vm.pending[a]); shot("42_${n}")
+        touch(b); assertEquals(b, vm.from); assertEquals(null, vm.pending[b], "Cambiar de país no suma"); assertEquals(2, vm.pending[a]); touch(b); assertEquals(1, vm.pending[b])
+        touch(a); assertEquals(2, vm.pending[a]); repeat(all + 3) { touch(a) }; assertEquals(all - 1, vm.pending[a]); assertEquals(0, vm.poolLeft()); assertEquals(Phase.PLACE, vm.g!!.phase, "Un toque de más confirmó"); assertEquals(0, vm.g!!.current); shot("42_${n}_listo")
+        vm.unplace(a, 1); touch(a); assertEquals(all - 1, vm.pending[a])
+    }
+    @Test fun incorporaTocando() = incorporaTocandoEn("19x9")
+    @Test @org.robolectric.annotation.Config(sdk = [34], qualifiers = "w640dp-h360dp-land-xhdpi") fun incorporaTocandoEn16x9() = incorporaTocandoEn("16x9")
+
     /** Las cuatro clases de tarjeta en cada mapa, con el trío elegido, y la tarjeta recién ganada. */
     private fun tarjetasEn(n: String, looks: List<Look>) {
         show(); vm.start(setup(5, Kind.RECRUIT), Random(8)); untilHuman(); val g = vm.g!!; g.round = 5

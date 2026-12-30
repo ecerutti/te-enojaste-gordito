@@ -309,7 +309,7 @@ class GameModel(app: Application) : AndroidViewModel(app) {
         val game = g ?: return; if (!humanTurn) return; val p = game.current; val mine = game.owner[t] == p
         roll = null   // al elegir, los dados anteriores dejan ver el tablero
         when (game.phase) {
-            Phase.PLACE -> if (mine && (batchContinent < 0 || WorldMap.continentOf[t] == batchContinent)) from = t
+            Phase.PLACE -> if (mine && (batchContinent < 0 || WorldMap.continentOf[t] == batchContinent)) { if (from == t) place(t, 1) else from = t }   // el primer toque elige; los siguientes son lo mismo que el +
             Phase.ATTACK -> when {
                 mine && t !in sources() -> { from = -1; to = -1; note = useless(t); hint = null }
                 mine -> { from = if (from == t) -1 else t; to = -1 }
